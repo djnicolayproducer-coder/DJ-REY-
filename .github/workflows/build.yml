@@ -1,0 +1,26 @@
+name: Build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - name: Build
+        run: cmake --build build --config Release --parallel 3
+      - name: Zip (Mac)
+        if: runner.os == 'macOS'
+        run: cd build/DJRey_artefacts/Release && zip -qry ../../../DJRey-macOS.zip VST3 AU Standalone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DJRey-${{ runner.os }}
+          path: |
+            DJRey-macOS.zip
+            build/DJRey_artefacts/Release/VST3
+            build/DJRey_artefacts/Release/Standalone
